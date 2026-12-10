@@ -1414,6 +1414,7 @@ void em_configuration_t::print_ap_vendor_operational_bss_tlv(unsigned char *valu
 
 void em_configuration_t::handle_ap_vendor_operational_bss(unsigned char *value, unsigned int len)
 {
+    em_printfout("%s:%d bharathi entering handle_ap_vendor_operational_bss", __func__, __LINE__);
 	mac_addr_str_t	rd_mac_str, bss_mac_str;
 	em_ap_vendor_op_bss_radio_t		   *radio;
 	em_ap_vendor_operational_bss_t *bss;
@@ -1435,6 +1436,10 @@ void em_configuration_t::handle_ap_vendor_operational_bss(unsigned char *value, 
 			em_printfout("BSSID=%s haul type=%d vap_mode:%d", bss_mac_str, bss->haultype, bss->vap_mode);
 			dm_bss = dm->get_bss(radio->ruid, bss->bssid);
 			if (dm_bss == NULL) {
+                if (dm->get_num_bss() >= EM_MAX_BSSS) {
+                    em_printfout("Error: Max BSS limit reached, cannot add new BSS");
+                    return;
+                }
 				dm_bss = &dm->m_bss[dm->m_num_bss];
 				dm_bss->init();
 				dm->set_num_bss(dm->get_num_bss() + 1);
@@ -1456,6 +1461,7 @@ void em_configuration_t::handle_ap_vendor_operational_bss(unsigned char *value, 
 		radio = reinterpret_cast<em_ap_vendor_op_bss_radio_t *>(reinterpret_cast<unsigned char *> (radio) + sizeof(em_ap_vendor_op_bss_radio_t) + all_bss_len);
 		all_bss_len = 0;
 	}
+    em_printfout("%s:%d bharathi exiting handle_ap_vendor_operational_bss", __func__, __LINE__);
 }
 
 int em_configuration_t::create_tid_to_link_map_policy_tlv(unsigned char *buff)
@@ -4686,6 +4692,7 @@ int em_configuration_t::handle_wsc_m1(unsigned char *buff, unsigned int len)
 
 int em_configuration_t::handle_autoconfig_wsc_m2(unsigned char *buff, unsigned int len)
 {
+    em_printfout("%s:%d bharathi entering handle_autoconfig_wsc_m2, len: %d", __func__, __LINE__, len);
     em_tlv_t *tlv;
     int tmp_len;
     unsigned int wsc_tlv_count = 0;
@@ -4724,6 +4731,10 @@ int em_configuration_t::handle_autoconfig_wsc_m2(unsigned char *buff, unsigned i
             em_printfout("Found AP MLD details in message");
             ap_mld_tlv = tlv;
         } else if (tlv->type == em_tlv_type_wsc) {
+            if (wsc_tlv_count >= EM_MAX_BSS_PER_RADIO) {
+                em_printfout("Too many WSC TLVs in message, count: %d", wsc_tlv_count);
+                return -1;
+            }
             em_printfout("Handle wsc TLV, count: %d", wsc_tlv_count);
             //Storing m2 address and length in static variable;
             set_e_mac(get_radio_interface_mac());
@@ -4744,7 +4755,7 @@ int em_configuration_t::handle_autoconfig_wsc_m2(unsigned char *buff, unsigned i
 
             if (memcmp(m_m2_authenticator[wsc_tlv_count], hash, AUTHENTICATOR_LEN) != 0) {
                 em_printfout("Authenticator validation failed");
-                //return -1;
+                return -1;
             }
             wsc_tlv_count++;
         } else if (tlv->type == em_tlv_type_vendor_specific) {
@@ -4790,6 +4801,7 @@ int em_configuration_t::handle_autoconfig_wsc_m2(unsigned char *buff, unsigned i
 #endif
         }
     }
+    em_printfout("%s:%d bharathi exiting handle_autoconfig_wsc_m2, wsc_tlv_count: %d", __func__, __LINE__, wsc_tlv_count);
     return 0;
 }
 
@@ -5509,7 +5521,7 @@ int em_configuration_t::handle_bss_config_rsp_msg(uint8_t *buff, unsigned int le
     • Zero or one Backhaul STA MLD Configuration TLV (see section 17.2.97)
     • Zero or one EHT Operations TLV (see section 17.2.103)
     */
-
+    em_printfout("%s:%d bharathi entering handle_bss_config_rsp_msg", __func__, __LINE__);
     em_tlv_t *tlv_buff = reinterpret_cast<em_tlv_t *>(buff + sizeof(em_raw_hdr_t) + sizeof(em_cmdu_t));
     unsigned int tlv_buff_len = static_cast<unsigned int>(len - (sizeof(em_raw_hdr_t) + sizeof(em_cmdu_t)));
 
@@ -5536,6 +5548,10 @@ int em_configuration_t::handle_bss_config_rsp_msg(uint8_t *buff, unsigned int le
 
         switch (tlv->type) {
             case em_tlv_type_bss_conf_rsp: {
+                if (bss_count >= EM_MAX_BSS_PER_RADIO) {
+                    em_printfout("Received more BSS Configuration Response TLVs than supported (%u), ignoring extra TLVs", EM_MAX_BSS_PER_RADIO);
+                    break;
+                }
                 // Process BSS Configuration Response TLV
                 // Can be more than one for each BSS a classical DPP connector should be assigned to
                 if (handle_bss_config_rsp_tlv(tlv, radioconfig, static_cast<size_t>(bss_count))) return -1;
@@ -5666,7 +5682,7 @@ int em_configuration_t::handle_bss_config_rsp_msg(uint8_t *buff, unsigned int le
 
         em = static_cast<em_t *>(hash_map_get_next(em_map, reinterpret_cast<void *>(em)));
     }
-
+    em_printfout("%s:%d bharathi exiting handle_bss_config_rsp_msg", __func__, __LINE__);
 
     return 0;
 }

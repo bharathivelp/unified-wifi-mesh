@@ -2671,6 +2671,7 @@ cJSON *em_t::create_ieee1905_response_obj()
 
 int em_t::handle_wifi6_cap_tlv(unsigned char *buff)
 {
+    em_printfout("%s:%d bharathi entering handle_wifi6_cap_tlv\n", __FUNCTION__, __LINE__);
     mac_address_t ruid;
     dm_easy_mesh_t *dm = get_data_model();
     short offset = 0;
@@ -2692,6 +2693,11 @@ int em_t::handle_wifi6_cap_tlv(unsigned char *buff)
     em_wifi6_cap->num_role = *(buff + offset);
     offset += static_cast<short>(sizeof(em_wifi6_cap->num_role));
     em_printfout("Received wifi6 cap for radio: %s and num_role:%d", util::mac_to_string(ruid).c_str(), em_wifi6_cap->num_role);
+
+    if (em_wifi6_cap->num_role > MAP_AP_ROLE_MAX) {
+        em_printfout("Invalid num_role=%d, max allowed=%d", em_wifi6_cap->num_role, MAP_AP_ROLE_MAX);
+        return -1;
+    }
 
     for (int i = 0; i < em_wifi6_cap->num_role; i++)
     {
@@ -2761,6 +2767,7 @@ int em_t::handle_wifi6_cap_tlv(unsigned char *buff)
                 j, em_wifi6_cap->roles[i].sprt_tx_rx_mcs[j].rx_he_mcs);
         }
     }
+    em_printfout("%s:%d bharathi exiting handle_wifi6_cap_tlv\n", __FUNCTION__, __LINE__);
     return 0;
 }
 

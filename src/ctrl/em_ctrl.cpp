@@ -64,6 +64,7 @@ MacAddress g_al_mac_sap;
 
 void em_ctrl_t::handle_dm_commit(em_bus_event_t *evt)
 {
+    em_printfout("%s:%d entering handle_dm_commit\n", __FUNCTION__, __LINE__);
     em_commit_info_t *info;
     mac_addr_str_t  mac_str;
     dm_easy_mesh_t *dm, new_dm;
@@ -80,7 +81,7 @@ void em_ctrl_t::handle_dm_commit(em_bus_event_t *evt)
         em_printfout("data model mac: %s and info->net_id : %s\n",mac_str, info->net_id);
         memcpy(new_dm.m_device.m_device_info.id.dev_mac, info->mac, sizeof(mac_addr_t));
         memcpy(new_dm.m_device.m_device_info.intf.mac, info->mac, sizeof(mac_addr_t));
-        strncpy(new_dm.m_device.m_device_info.id.net_id, info->net_id, strlen(info->net_id) + 1);
+        snprintf(new_dm.m_device.m_device_info.id.net_id, sizeof(new_dm.m_device.m_device_info.id.net_id), "%s", info->net_id);
         em_printfout("data model dev mac: %s and int.mac: %s\n", util::mac_to_string(new_dm.m_device.m_device_info.id.dev_mac).c_str(),
             util::mac_to_string(new_dm.m_device.m_device_info.intf.mac).c_str());
 
@@ -108,6 +109,7 @@ void em_ctrl_t::handle_dm_commit(em_bus_event_t *evt)
         dm->get_device_info()->is_emplus_agent = info->is_emplus_agent;
         dm->set_db_cfg_param(db_cfg_type_device_list_update, "");
     }
+    em_printfout("%s:%d bharathi exiting handle_dm_commit\n", __FUNCTION__, __LINE__);
 }
 
 // Non-positive analyze_*() result: 0/NO_CHANGE is a no-op, any other negative is an error.

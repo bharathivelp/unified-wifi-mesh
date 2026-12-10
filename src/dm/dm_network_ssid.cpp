@@ -32,9 +32,11 @@
 #include <unistd.h>
 #include "dm_network_ssid.h"
 #include "dm_easy_mesh.h"
+#include "util.h"
 
 int dm_network_ssid_t::decode(const cJSON *obj, void *parent_id)
 {
+    em_printfout("%s:%d bharathi entering decode\n", __FUNCTION__, __LINE__);
     cJSON *tmp, *tmp_arr;
     mac_addr_str_t  mac_str;
     int j;
@@ -53,6 +55,9 @@ int dm_network_ssid_t::decode(const cJSON *obj, void *parent_id)
 		
 
     if ((tmp_arr = cJSON_GetObjectItem(obj, "Band")) != NULL) {
+        if (cJSON_GetArraySize(tmp_arr) > EM_MAX_BANDS) {
+            return -1;
+        }
 		m_network_ssid_info.num_bands = static_cast<unsigned char> (cJSON_GetArraySize(tmp_arr));
 		for (j = 0; j < m_network_ssid_info.num_bands; j++) {	
 			tmp = cJSON_GetArrayItem(tmp_arr, j);
@@ -65,6 +70,9 @@ int dm_network_ssid_t::decode(const cJSON *obj, void *parent_id)
     }
 
     if ((tmp_arr = cJSON_GetObjectItem(obj, "AKMsAllowed")) != NULL) {
+        if (cJSON_GetArraySize(tmp_arr) > EM_MAX_AKMS) {
+            return -1;
+        }
 		m_network_ssid_info.num_akms = static_cast<unsigned char> (cJSON_GetArraySize(tmp_arr));
 		for (j = 0; j < m_network_ssid_info.num_akms; j++) {	
 			tmp = cJSON_GetArrayItem(tmp_arr, j);
@@ -90,6 +98,9 @@ int dm_network_ssid_t::decode(const cJSON *obj, void *parent_id)
     }
 
     if ((tmp_arr = cJSON_GetObjectItem(obj, "HaulType")) != NULL) {
+        if (cJSON_GetArraySize(tmp_arr) > EM_MAX_HAUL_TYPES) {
+            return -1;
+        }
         m_network_ssid_info.num_hauls = static_cast<unsigned char> (cJSON_GetArraySize(tmp_arr));
         for (j = 0; j < m_network_ssid_info.num_hauls; j++) {	
             tmp = cJSON_GetArrayItem(tmp_arr, j);
@@ -106,6 +117,7 @@ int dm_network_ssid_t::decode(const cJSON *obj, void *parent_id)
         m_network_ssid_info.vlan_id = cJSON_GetNumberValue(tmp);
     }
     snprintf(m_network_ssid_info.id, sizeof(em_long_string_t), "%s@%s", dm_network_ssid_t::haul_type_to_string(m_network_ssid_info.haul_type[0], haul_str), net_id);
+    em_printfout("%s:%d bharathi exiting decode\n", __FUNCTION__, __LINE__);
     return 0;
 }
 
