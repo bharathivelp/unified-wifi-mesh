@@ -103,6 +103,11 @@ int dm_easy_mesh_agent_t::analyze_dev_init(em_bus_event_t *evt, em_cmd_t *pcmd[]
 
     dm.print_config();
     //TODO: Check for multiple radios
+    if (num >= EM_MAX_CMD) {
+        em_printfout("[DevInit] Command overflow guard. num=%u max=%u", num, EM_MAX_CMD);
+        return num;
+    }
+
     pcmd[num] = new em_cmd_dev_init_t(evt->params, dm);
     tmp = pcmd[num];
 
@@ -170,6 +175,12 @@ int dm_easy_mesh_agent_t::analyze_sta_list(em_bus_event_t *evt, em_cmd_t *pcmd[]
         evt->params.u.args.num_args = 1;
         dm_easy_mesh_t::macbytes_to_string(get_radio_by_ref(i).get_radio_interface_mac(), radio_str);
         snprintf(evt->params.u.args.args[0], sizeof(evt->params.u.args.args[0]), "%s", radio_str);
+
+        if (num >= EM_MAX_CMD) {
+            em_printfout("[STAList] Command overflow guard. radio=%s num=%u max=%u",
+                radio_str, num, EM_MAX_CMD);
+            break;
+        }
 
         pcmd[num] = new em_cmd_sta_list_t(evt->params, dm);
 
@@ -282,6 +293,12 @@ int dm_easy_mesh_agent_t::analyze_autoconfig_renew(em_bus_event_t *evt, em_cmd_t
     memcpy(dm.get_radio(index)->get_radio_info()->intf.mac, raw->radio, sizeof(mac_address_t));
     dm_easy_mesh_t::macbytes_to_string(raw->radio, mac_str);
     printf("%s:%d Renew Radiomac = %s\n", __func__, __LINE__,mac_str);
+    if (num >= EM_MAX_CMD) {
+        em_printfout("[CfgRenew] Command overflow guard. radio=%s num=%u max=%u",
+            mac_str, num, EM_MAX_CMD);
+        return num;
+    }
+
     pcmd[num] = new em_cmd_cfg_renew_t(em_service_type_agent, evt->params, dm);
     tmp = pcmd[num];
     num++;
@@ -417,6 +434,11 @@ int dm_easy_mesh_agent_t::analyze_onewifi_vap_cb(em_bus_event_t *evt, em_cmd_t *
 	}
 	dm_easy_mesh_t::macbytes_to_string(dm.get_bss(index)->get_bss_info()->ruid.mac, mac_str);
 	em_printfout("%s in owconfig", mac_str);
+    if (num >= EM_MAX_CMD) {
+        em_printfout("[OneWifiVapCB] Command overflow guard. radio=%s num=%u max=%u",
+            mac_str, num, EM_MAX_CMD);
+        return num;
+    }
 	pcmd[num] = new em_cmd_ow_cb_t(evt->params, dm);
 	tmp = pcmd[num];
 	num++;
@@ -464,6 +486,12 @@ int dm_easy_mesh_agent_t::analyze_onewifi_radio_cb(em_bus_event_t *evt, em_cmd_t
 	cm_config.type = em_commit_target_radio;
 	snprintf(reinterpret_cast<char *> (cm_config.params), sizeof(cm_config.params), "%s", mac_str);
 	commit_config(dm, cm_config);
+    if (num >= EM_MAX_CMD) {
+        em_printfout("[OneWifiRadioCB] Command overflow guard. radio=%s num=%u max=%u",
+            mac_str, num, EM_MAX_CMD);
+        return num;
+    }
+
 	pcmd[num] = new em_cmd_op_channel_report_t(evt->params, dm);
 	tmp = pcmd[num];
 	num++;
@@ -483,6 +511,11 @@ int dm_easy_mesh_agent_t::analyze_channel_pref_query(em_bus_event_t *evt, em_cmd
     
     params = reinterpret_cast<em_bus_event_type_channel_pref_query_params_t *> (evt->u.raw_buff);
     dm.set_msg_id(params->msg_id);
+    if (num >= EM_MAX_CMD) {
+        em_printfout("[ChannelPrefQuery] Command overflow guard. num=%u max=%u", num, EM_MAX_CMD);
+        return num;
+    }
+
     pcmd[num] = new em_cmd_channel_pref_query_t(em_service_type_agent, evt->params, dm);
     num++;
 
@@ -829,6 +862,10 @@ int dm_easy_mesh_agent_t::analyze_sta_link_metrics(em_bus_event_t *evt, em_cmd_t
     dm.init();
     dm = *this;
 
+    if (num >= EM_MAX_CMD) {
+        em_printfout("[STA Link Metrics] Command overflow guard. num=%u max=%u", num, EM_MAX_CMD);
+        return num;
+    }
     pcmd[num] = new em_cmd_sta_link_metrics_t(dm);
     dm.translate_and_decode_onewifi_subdoc(reinterpret_cast<char *> (evt->u.raw_buff), webconfig_subdoc_type_em_sta_link_metrics,
         "Link Metrics");
@@ -940,6 +977,10 @@ int dm_easy_mesh_agent_t::analyze_btm_response_action_frame(em_bus_event_t *evt,
     btm_report_param.status_code = btm_frame->u.action.u.bss_tm_resp.status_code;
     memcpy(btm_report_param.target, &btm_frame->u.action.u.bss_tm_resp.variable, sizeof(mac_addr_t));
 
+    if (num >= EM_MAX_CMD) {
+        em_printfout("[BTM Report] Command overflow guard. num=%u max=%u", num, EM_MAX_CMD);
+        return num;
+    }
     pcmd[num] = new em_cmd_btm_report_t(btm_report_param);
     tmp = pcmd[num];
     num++;
@@ -1028,6 +1069,10 @@ int dm_easy_mesh_agent_t::analyze_unassoc_sta_result(em_bus_event_t *evt, em_cmd
         em_printfout("%s:%d No valid STA metrics entries found", __func__, __LINE__);
         return 0;
     }
+    if (num >= EM_MAX_CMD) {
+        em_printfout("[Unassoc STA Result] Command overflow guard. num=%u max=%u", num, EM_MAX_CMD);
+        return num;
+    }
 
     pcmd[num] = new em_cmd_unassoc_sta_result_t(evt->params, *this);
     tmp = pcmd[num];
@@ -1088,6 +1133,11 @@ int dm_easy_mesh_agent_t::analyze_scan_result(em_bus_event_t *evt, em_cmd_t *pcm
 
     dm_easy_mesh_t::string_to_macbytes(scanner_mac_obj->valuestring, evt->params.u.scan_params.ruid);
 
+    if (num >= EM_MAX_CMD) {
+        em_printfout("[Scan Result] Command overflow guard. num=%u max=%u", num, EM_MAX_CMD);
+        cJSON_Delete(json);
+        return static_cast<int>(num);
+    }
     pcmd[num] = new em_cmd_scan_result_t(evt->params, *this);
     tmp = pcmd[num];
     num++;
@@ -1140,6 +1190,10 @@ int dm_easy_mesh_agent_t::analyze_beacon_report(em_bus_event_t *evt, em_cmd_t *p
         snprintf(evt->params.u.args.args[1], sizeof(evt->params.u.args.args[1]), "%s", macstr);
     }
 
+    if (num >= EM_MAX_CMD) {
+        em_printfout("[Beacon Report] Command overflow guard. num=%u max=%u", num, EM_MAX_CMD);
+        return static_cast<int>(num);
+    }
     pcmd[num] = new em_cmd_beacon_report_t(evt->params, dm);
 
     tmp = pcmd[num];
@@ -1175,7 +1229,7 @@ int dm_easy_mesh_agent_t::analyze_ap_metrics_report(em_bus_event_t *evt, em_cmd_
         return 0;
     }
 
-    for (int i = 0; i < cJSON_GetArraySize(emap_metrics_report); i++) {
+    for (int i = 0; i < cJSON_GetArraySize(emap_metrics_report) && i < EM_MAX_RADIO_PER_AGENT; i++) {
         cJSON *arr_obj = cJSON_GetArrayItem(emap_metrics_report, i);
         if (arr_obj == NULL) {
             em_printfout("Invalid EMAPMetricsReport object at index %d\n", i);
@@ -1191,6 +1245,11 @@ int dm_easy_mesh_agent_t::analyze_ap_metrics_report(em_bus_event_t *evt, em_cmd_
         }
 
         radio_index = static_cast<unsigned int>(param_obj->valueint);
+        if (radio_index >= m_num_radios || radio_index >= EM_MAX_BANDS) {
+            em_printfout("Invalid radio index %u", radio_index);
+            cJSON_Delete(json);
+            return 0;
+        }
         memcpy(evt->params.u.ap_metrics_params.ruid[i], get_radio_by_ref(radio_index).get_radio_interface_mac(), sizeof(mac_addr_t));
     }
     evt->params.u.ap_metrics_params.num_radios = cJSON_GetArraySize(emap_metrics_report);
@@ -1213,6 +1272,11 @@ int dm_easy_mesh_agent_t::analyze_ap_metrics_report(em_bus_event_t *evt, em_cmd_
         evt->params.u.ap_metrics_params.wifi6_status_report_include = false;
     }
 
+    if (num >= EM_MAX_CMD) {
+        em_printfout("[AP Metrics Report] Command overflow guard. num=%u max=%u", num, EM_MAX_CMD);
+        cJSON_Delete(json);
+        return static_cast<int>(num);
+    }
     pcmd[num] = new em_cmd_ap_metrics_report_t(evt->params, *(this));
     tmp = pcmd[num];
     num++;
@@ -1230,6 +1294,10 @@ int dm_easy_mesh_agent_t::analyze_vendor_data(em_bus_event_t *evt, em_cmd_t *pcm
 {
     unsigned int num = 0;
 
+    if (num >= EM_MAX_CMD) {
+        em_printfout("[Vendor Data] Command overflow guard. num=%u max=%u", num, EM_MAX_CMD);
+        return static_cast<int>(num);
+    }
     pcmd[num] = new em_cmd_vendor_data_t(evt->u.raw_buff, static_cast<int>(evt->data_len), *(this));
     num++;
     em_printfout("Analyzing vendor data [num=%u], raw buffer length: %u", num, evt->data_len);
