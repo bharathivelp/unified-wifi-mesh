@@ -4025,19 +4025,19 @@ int dm_easy_mesh_ctrl_t::analyze_command_steer(em_bus_event_t *evt, em_cmd_t *cm
 
     if ((wfa_obj = cJSON_GetObjectItem(obj, wfa)) == NULL) {
         printf("%s:%d: Failed to parse: %s\n", __func__, __LINE__, subdoc->buff);
-        cJSON_free(obj);
+        cJSON_Delete(obj);
         return 0;
     }
 
     if ((net_obj = cJSON_GetObjectItem(wfa_obj, "Network")) == NULL) {
         printf("%s:%d: Failed to parse: %s\n", __func__, __LINE__, subdoc->buff);
-        cJSON_free(obj);
+        cJSON_Delete(obj);
         return 0;
     }
 
     if ((dev_list_obj = cJSON_GetObjectItem(net_obj, "DeviceList")) == NULL) {
         printf("%s:%d: Failed to parse: %s\n", __func__, __LINE__, subdoc->buff);
-        cJSON_free(obj);
+        cJSON_Delete(obj);
         return 0;
     }
 
@@ -4057,6 +4057,9 @@ int dm_easy_mesh_ctrl_t::analyze_command_steer(em_bus_event_t *evt, em_cmd_t *cm
             for (k = 0; k < cJSON_GetArraySize(bss_list_obj); k++) {
                 bss_obj = cJSON_GetArrayItem(bss_list_obj, k);
                 bss_id_obj = cJSON_GetObjectItem(bss_obj, "BSSID");
+                if (bss_id_obj == NULL || !cJSON_IsString(bss_id_obj)) {
+                    return -1;
+                }
 
                 if ((sta_list_obj = cJSON_GetObjectItem(bss_obj, "STAList")) == NULL) {
                     continue;
@@ -4113,7 +4116,7 @@ int dm_easy_mesh_ctrl_t::analyze_command_steer(em_bus_event_t *evt, em_cmd_t *cm
             }
         }
     }
-    cJSON_free(obj);
+    cJSON_Delete(obj);
 
     return num;
 }
@@ -4527,19 +4530,19 @@ int dm_easy_mesh_ctrl_t::analyze_command_disassoc(em_bus_event_t *evt, em_cmd_t 
 
     if ((wfa_obj = cJSON_GetObjectItem(obj, wfa)) == NULL) {
         printf("%s:%d: Failed to parse: %s\n", __func__, __LINE__, subdoc->buff);
-        cJSON_free(obj);
+        cJSON_Delete(obj);
         return 0;
     }
 
     if ((net_obj = cJSON_GetObjectItem(wfa_obj, "Network")) == NULL) {
         printf("%s:%d: Failed to parse: %s\n", __func__, __LINE__, subdoc->buff);
-        cJSON_free(obj);
+        cJSON_Delete(obj);
         return 0;
     }
 
     if ((dev_list_obj = cJSON_GetObjectItem(net_obj, "DeviceList")) == NULL) {
         printf("%s:%d: Failed to parse: %s\n", __func__, __LINE__, subdoc->buff);
-        cJSON_free(obj);
+        cJSON_Delete(obj);
         return 0;
     }
 
@@ -4597,7 +4600,7 @@ int dm_easy_mesh_ctrl_t::analyze_command_disassoc(em_bus_event_t *evt, em_cmd_t 
             }
         }
     }
-    cJSON_free(obj);
+    cJSON_Delete(obj);
 
     num = analyze_sta_disassoc(disassoc_param, cmd);
     return num;
@@ -4618,7 +4621,7 @@ int dm_easy_mesh_ctrl_t::analyze_command_btm(em_bus_event_t *evt, em_cmd_t *cmd[
         return 0;
     }
 
-    cJSON_free(obj);
+    cJSON_Delete(obj);
 
     return static_cast<int> (num);
 }
@@ -4647,7 +4650,7 @@ int dm_easy_mesh_ctrl_t::analyze_dpp_start(em_bus_event_t *evt, em_cmd_t *cmd[])
     
 
     num = dm.get_dpp()->analyze_config(dpp_obj, NULL, cmd, &params, static_cast<void*> (country_code));
-    cJSON_free(dpp_obj);
+    cJSON_Delete(dpp_obj);
 
     return num;
 }
@@ -4832,6 +4835,12 @@ int dm_easy_mesh_ctrl_t::analyze_set_policy(em_bus_event_t *evt, em_cmd_t *pcmd[
         }
 
         dm.set_db_cfg_param(db_cfg_type_policy_list_update, "");
+        if (num >= EM_MAX_CMD) {
+            em_printfout("[SetPolicy] Command overflow guard. dev=%s num=%u max=%u",
+                mac_str, num, EM_MAX_CMD);
+            break;
+        }
+
         pcmd[num] = new em_cmd_set_policy_t(evt->params, dm);
         num++;
 
@@ -5290,19 +5299,19 @@ int dm_easy_mesh_ctrl_t::analyze_remove_device(em_bus_event_t *evt, em_cmd_t *pc
 
 	if ((wfa_obj = cJSON_GetObjectItem(obj, wfa)) == NULL) {
         printf("%s:%d: Failed to parse: %s\n", __func__, __LINE__, subdoc->buff);
-    	cJSON_free(obj);
+        cJSON_Delete(obj);
         return 0;
 	}
 
 	if ((net_obj = cJSON_GetObjectItem(wfa_obj, "Network")) == NULL) {
         printf("%s:%d: Failed to parse: %s\n", __func__, __LINE__, subdoc->buff);
-    	cJSON_free(obj);
+        cJSON_Delete(obj);
         return 0;
 	}
 
 	if ((dev_list_obj = cJSON_GetObjectItem(net_obj, "DeviceList")) == NULL) {
         printf("%s:%d: Failed to parse: %s\n", __func__, __LINE__, subdoc->buff);
-    	cJSON_free(obj);
+        cJSON_Delete(obj);
         return 0;
 	}
 
@@ -5326,7 +5335,7 @@ int dm_easy_mesh_ctrl_t::analyze_remove_device(em_bus_event_t *evt, em_cmd_t *pc
 
 	num_devs_to_keep = i;
 
-    cJSON_free(obj);
+    cJSON_Delete(obj);
 
 	device = m_data_model_list.get_first_device();
 	while (device != NULL) {
